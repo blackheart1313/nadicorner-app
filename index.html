@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>NADI CORNER Admin</title>
 
-  <!-- KONFIGURASI FULLSCREEN NATIVE iOS -->
   <link rel="manifest" href="./manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -30,7 +29,6 @@
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
-    /* WAJIB AGAR KEYBOARD iOS SELALU MUNCUL & TIDAK AUTO-ZOOM */
     input, textarea, select {
       -webkit-user-select: text !important;
       user-select: text !important;
@@ -61,11 +59,11 @@
 
     <div id="sessionBadge" class="hidden items-center gap-2">
       <span class="text-[11px] font-mono text-neutral-400">Sesi: <strong id="timerDisplay" class="text-white">10:00</strong></span>
-      <button type="button" onclick="forceLogout('Logout berhasil.')" class="px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 text-[11px] font-semibold">Logout</button>
+      <button type="button" onclick="forceLogout('MANUAL', 'Logout berhasil.')" class="px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 text-[11px] font-semibold">Logout</button>
     </div>
   </header>
 
-  <!-- VIEW 1: CMS WEBSITE (DIRECT NATIVE VIEW — TANPA IFRAME) -->
+  <!-- VIEW 1: CMS WEBSITE -->
   <main id="view-cms" class="flex-1 overflow-y-auto p-4 sm:p-6 max-w-4xl w-full mx-auto">
     
     <!-- LOGIN SCREEN -->
@@ -73,7 +71,7 @@
       <div class="text-center mb-6">
         <span class="text-[11px] tracking-[0.25em] uppercase text-emerald-400 font-semibold">NADI CORNER CMS</span>
         <h2 class="text-2xl font-bold mt-2">Admin Login</h2>
-        <p class="text-xs text-neutral-500 mt-1">Auto-logout & bersih cache setelah 10 menit</p>
+        <p class="text-xs text-neutral-500 mt-1">Setiap akses masuk & keluar tercatat otomatis</p>
       </div>
       <form onsubmit="handleLogin(event)" class="space-y-4">
         <div>
@@ -98,6 +96,7 @@
         <button type="button" onclick="switchCmsSubTab('ratecard')" id="tabRate" class="px-4 py-2 rounded-full bg-neutral-900 text-neutral-400 text-xs font-semibold shrink-0">Ratecard</button>
         <button type="button" onclick="switchCmsSubTab('titles')" id="tabTitles" class="px-4 py-2 rounded-full bg-neutral-900 text-neutral-400 text-xs font-semibold shrink-0">Judul & Teks</button>
         <button type="button" onclick="switchCmsSubTab('layanan')" id="tabLay" class="px-4 py-2 rounded-full bg-neutral-900 text-neutral-400 text-xs font-semibold shrink-0">Layanan</button>
+        <button type="button" onclick="switchCmsSubTab('logs')" id="tabLogs" class="px-4 py-2 rounded-full bg-neutral-900 text-neutral-400 text-xs font-semibold shrink-0">Log Akses</button>
       </div>
 
       <div id="toast" class="hidden p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs text-center font-medium"></div>
@@ -160,6 +159,18 @@
         <div id="layananForm" class="space-y-4"></div>
         <button type="button" onclick="handleSaveLayanan(this)" class="w-full py-3.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest">Simpan Layanan</button>
       </div>
+
+      <!-- SUB-TAB 5: LOG AKTIVITAS MASUK & KELUAR -->
+      <div id="panelLogs" class="hidden bg-neutral-950 border border-neutral-800 rounded-3xl p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-neutral-800 pb-3">
+          <div>
+            <h3 class="text-sm font-bold">Log Akses Perangkat & Akun</h3>
+            <p class="text-[11px] text-neutral-500">50 aktivitas masuk & keluar terbaru (WIB)</p>
+          </div>
+          <button type="button" onclick="refreshData(true)" class="px-3.5 py-2 rounded-full bg-neutral-900 border border-neutral-700 text-white font-semibold text-xs">↻ Refresh</button>
+        </div>
+        <div id="logsContainer" class="space-y-2.5"></div>
+      </div>
     </div>
   </main>
 
@@ -200,9 +211,27 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbz6MSlR_8XbH6VefsRfJxRY_Xu2dUgF6vjDaLKwT4Kv0Y8Bq0hHvi4U4QCHO1MQQe0/exec";
     let SESSION_TOKEN = "", SESSION_EXPIRES_AT = 0, countdownInterval = null;
-    let PORTFOLIO_STATE = [], RATECARD_STATE = null;
+    let PORTFOLIO_STATE = [], RATECARD_STATE = null, LOGS_STATE = [];
 
     const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    // Deteksi nama perangkat & mode aplikasi secara otomatis
+    function getDeviceSummary() {
+      const ua = navigator.userAgent || "";
+      const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+      let device = "Desktop / Web";
+      if (/iPhone/i.test(ua)) device = "iPhone";
+      else if (/iPad/i.test(ua)) device = "iPad";
+      else if (/Android/i.test(ua)) device = "Android";
+      else if (/Windows/i.test(ua)) device = "Windows PC";
+      else if (/Macintosh/i.test(ua)) device = "Mac";
+
+      let browser = "Browser";
+      if (/CriOS|Chrome/i.test(ua)) browser = "Chrome";
+      else if (/Safari/i.test(ua)) browser = "Safari";
+
+      return `${device} • ${isStandalone ? "App Fullscreen" : browser}`;
+    }
 
     async function callApi(action, dataObj, btn) {
       const orig = btn ? btn.innerText : "";
@@ -212,14 +241,14 @@
           method: "POST",
           redirect: "follow",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action, token: SESSION_TOKEN, ...dataObj })
+          body: JSON.stringify({ action, token: SESSION_TOKEN, deviceInfo: getDeviceSummary(), ...dataObj })
         });
         const json = await res.json();
         if (!json.ok) throw new Error(json.error || "Gagal memproses");
         if (typeof json.data === "string") showToast(json.data);
         return json.data;
       } catch (err) {
-        if (err.message.includes("SESSION_EXPIRED")) forceLogout("Sesi habis. Silakan login kembali.");
+        if (err.message.includes("SESSION_EXPIRED")) forceLogout("TIMEOUT", "Sesi habis. Silakan login kembali.");
         else alert(err.message);
         throw err;
       } finally {
@@ -244,7 +273,7 @@
       renderDashboard(res.data);
     }
 
-    async function forceLogout(msg) {
+    async function forceLogout(reason, msg) {
       clearInterval(countdownInterval);
       const t = SESSION_TOKEN;
       SESSION_TOKEN = ""; SESSION_EXPIRES_AT = 0;
@@ -254,7 +283,13 @@
       document.getElementById('mainApp').classList.add('hidden');
       document.getElementById('sessionBadge').classList.replace('flex', 'hidden');
       document.getElementById('loginBox').classList.remove('hidden');
-      if (t) fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "logout", token: t }) }).catch(()=>{});
+      if (t) {
+        fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "logout", token: t, reason: reason || "MANUAL", deviceInfo: getDeviceSummary() })
+        }).catch(()=>{});
+      }
       if (msg) alert(msg);
     }
 
@@ -262,7 +297,7 @@
       clearInterval(countdownInterval);
       countdownInterval = setInterval(() => {
         const rem = SESSION_EXPIRES_AT - Date.now();
-        if (rem <= 0) return forceLogout("Waktu sesi 10 menit habis. Otomatis logout.");
+        if (rem <= 0) return forceLogout("TIMEOUT", "Waktu sesi 10 menit habis. Otomatis logout.");
         const sec = Math.floor(rem / 1000);
         document.getElementById('timerDisplay').innerText = `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
       }, 1000);
@@ -277,7 +312,35 @@
     async function refreshData(notice) {
       const data = await callApi("getAdminData", {}, document.getElementById('btnSync'));
       renderDashboard(data);
-      if (notice) showToast("Katalog berhasil disinkronkan!");
+      if (notice) showToast("Data & log berhasil diperbarui!");
+    }
+
+    function renderLogsState() {
+      const box = document.getElementById('logsContainer');
+      if (!LOGS_STATE || LOGS_STATE.length === 0) {
+        box.innerHTML = `<p class="text-xs text-neutral-500 text-center py-6">Belum ada riwayat aktivitas.</p>`;
+        return;
+      }
+      box.innerHTML = LOGS_STATE.map(row => {
+        const [waktu, aksi, akun, perangkat, sesi] = row;
+        const isMasuk = String(aksi).includes("MASUK");
+        const isGagal = String(aksi).includes("GAGAL");
+        const badgeStyle = isMasuk
+          ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+          : (isGagal ? "bg-red-500/15 text-red-300 border-red-500/30" : "bg-amber-500/15 text-amber-300 border-amber-500/30");
+
+        return `
+          <div class="p-3.5 rounded-2xl bg-black border border-neutral-800/90 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold tracking-wider ${badgeStyle}">${esc(aksi)}</span>
+              <span class="text-[11px] font-mono text-neutral-400">${esc(waktu)}</span>
+            </div>
+            <div class="flex items-center justify-between text-xs text-neutral-300 pt-1">
+              <span>Akun: <strong class="text-white">${esc(akun)}</strong></span>
+              <span class="text-[11px] text-neutral-400">${esc(perangkat)}</span>
+            </div>
+          </div>`;
+      }).join('');
     }
 
     function renderPortfolioState() {
@@ -359,8 +422,10 @@
     function renderDashboard(data) {
       PORTFOLIO_STATE = data.portfolio || [];
       RATECARD_STATE = data.ratecard || null;
+      LOGS_STATE = data.logs || [];
       renderPortfolioState();
       renderRatecardEditor();
+      renderLogsState();
 
       const groups = {};
       data.settings.forEach(r => { (groups[r[2] || 'Lainnya'] ||= []).push(r); });
@@ -431,7 +496,7 @@
     }
 
     function switchCmsSubTab(tab) {
-      const map = { portfolio: ['panelPortfolio', 'tabPort'], ratecard: ['panelRatecard', 'tabRate'], titles: ['panelTitles', 'tabTitles'], layanan: ['panelLayanan', 'tabLay'] };
+      const map = { portfolio: ['panelPortfolio', 'tabPort'], ratecard: ['panelRatecard', 'tabRate'], titles: ['panelTitles', 'tabTitles'], layanan: ['panelLayanan', 'tabLay'], logs: ['panelLogs', 'tabLogs'] };
       Object.entries(map).forEach(([k, [pId, tId]]) => {
         document.getElementById(pId).classList.toggle('hidden', k !== tab);
         document.getElementById(tId).className = k === tab ? 'tab-active px-4 py-2 rounded-full text-xs font-semibold shrink-0' : 'px-4 py-2 rounded-full bg-neutral-900 text-neutral-400 text-xs font-semibold shrink-0';
