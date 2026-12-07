@@ -1,0 +1,17 @@
+{
+  "name": "NADI CORNER Admin",
+  "short_name": "NADI Admin",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://drive.google.com/thumbnail?id=1lOanldZRTx8eCigxX8s7sFnpknf3IVx8&sz=w512",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
