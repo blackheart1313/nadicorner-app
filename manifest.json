@@ -8,7 +8,7 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "https://drive.google.com/thumbnail?id=1lOanldZRTx8eCigxX8s7sFnpknf3IVx8&sz=w512",
+      "src": "./LOGO-PNG-ICO.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
