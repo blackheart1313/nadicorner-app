@@ -90,7 +90,6 @@
 
     <!-- DASHBOARD PANEL -->
     <div id="mainApp" class="hidden space-y-5 pb-10">
-      <!-- Sub-Navigasi CMS -->
       <div class="flex items-center gap-2 overflow-x-auto pb-1">
         <button type="button" onclick="switchCmsSubTab('portfolio')" id="tabPort" class="tab-active px-4 py-2 rounded-full text-xs font-semibold shrink-0">Kurasi Portfolio</button>
         <button type="button" onclick="switchCmsSubTab('ratecard')" id="tabRate" class="px-4 py-2 rounded-full bg-neutral-900 text-neutral-400 text-xs font-semibold shrink-0">Ratecard</button>
@@ -160,12 +159,12 @@
         <button type="button" onclick="handleSaveLayanan(this)" class="w-full py-3.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest">Simpan Layanan</button>
       </div>
 
-      <!-- SUB-TAB 5: LOG AKTIVITAS MASUK & KELUAR -->
+      <!-- SUB-TAB 5: LOG AKTIVITAS TERPUSAT -->
       <div id="panelLogs" class="hidden bg-neutral-950 border border-neutral-800 rounded-3xl p-4 sm:p-6 space-y-4">
         <div class="flex items-center justify-between border-b border-neutral-800 pb-3">
           <div>
-            <h3 class="text-sm font-bold">Log Akses Perangkat & Akun</h3>
-            <p class="text-[11px] text-neutral-500">50 aktivitas masuk & keluar terbaru (WIB)</p>
+            <h3 class="text-sm font-bold">Log Akses Semua Sistem</h3>
+            <p class="text-[11px] text-neutral-500">CMS Web, Admin Galeri, & Excel Invoice (WIB)</p>
           </div>
           <button type="button" onclick="refreshData(true)" class="px-3.5 py-2 rounded-full bg-neutral-900 border border-neutral-700 text-white font-semibold text-xs">↻ Refresh</button>
         </div>
@@ -215,7 +214,6 @@
 
     const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-    // Deteksi nama perangkat & mode aplikasi secara otomatis
     function getDeviceSummary() {
       const ua = navigator.userAgent || "";
       const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
@@ -229,7 +227,6 @@
       let browser = "Browser";
       if (/CriOS|Chrome/i.test(ua)) browser = "Chrome";
       else if (/Safari/i.test(ua)) browser = "Safari";
-
       return `${device} • ${isStandalone ? "App Fullscreen" : browser}`;
     }
 
@@ -322,7 +319,7 @@
         return;
       }
       box.innerHTML = LOGS_STATE.map(row => {
-        const [waktu, aksi, akun, perangkat, sesi] = row;
+        const [waktu, aksi, akun, perangkat, aplikasi] = row;
         const isMasuk = String(aksi).includes("MASUK");
         const isGagal = String(aksi).includes("GAGAL");
         const badgeStyle = isMasuk
@@ -332,12 +329,15 @@
         return `
           <div class="p-3.5 rounded-2xl bg-black border border-neutral-800/90 flex flex-col gap-1.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold tracking-wider ${badgeStyle}">${esc(aksi)}</span>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold tracking-wider ${badgeStyle}">${esc(aksi)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-semibold text-neutral-300">${esc(aplikasi || 'CMS Web')}</span>
+              </div>
               <span class="text-[11px] font-mono text-neutral-400">${esc(waktu)}</span>
             </div>
             <div class="flex items-center justify-between text-xs text-neutral-300 pt-1">
               <span>Akun: <strong class="text-white">${esc(akun)}</strong></span>
-              <span class="text-[11px] text-neutral-400">${esc(perangkat)}</span>
+              <span class="text-[11px] text-neutral-400 truncate max-w-[180px]">${esc(perangkat)}</span>
             </div>
           </div>`;
       }).join('');
