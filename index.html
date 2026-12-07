@@ -34,7 +34,6 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", sans-serif;
     }
 
-    /* Anti auto-zoom & pastikan keyboard iOS selalu muncul */
     input, textarea, select {
       -webkit-user-select: text !important;
       user-select: text !important;
@@ -50,9 +49,7 @@
     .nav-btn.active { color: #FFFFFF; }
     .nav-btn.active .nav-pill { background: rgba(255, 255, 255, 0.14); }
 
-    /* =========================================
-       APPLE-STYLE LOGIN GATE (IDENTIK GALERI)
-       ========================================= */
+    /* APPLE-STYLE LOGIN GATE */
     .login-wrapper {
       min-height: 100%;
       display: flex;
@@ -187,7 +184,7 @@
   <!-- VIEW 1: CMS WEBSITE -->
   <main id="view-cms" class="flex-1 overflow-y-auto w-full">
     
-    <!-- 1. APPLE-STYLE LOGIN GATE -->
+    <!-- APPLE-STYLE LOGIN GATE -->
     <div id="loginBox" class="login-wrapper">
       <div class="login-card">
         <img class="login-logo" src="https://lh3.googleusercontent.com/d/1I00_k9TU6xiqS3jRxG0SLVdLqwC-py8e=s0" alt="NADICORNER">
@@ -209,7 +206,7 @@
       </div>
     </div>
 
-    <!-- 2. DASHBOARD PANEL -->
+    <!-- DASHBOARD PANEL -->
     <div id="mainApp" class="hidden space-y-5 p-4 sm:p-6 max-w-4xl w-full mx-auto pb-10">
       <div class="flex items-center gap-2 overflow-x-auto pb-1">
         <button type="button" onclick="switchCmsSubTab('portfolio')" id="tabPort" class="tab-active px-4 py-2 rounded-full text-xs font-semibold shrink-0">Kurasi Portfolio</button>
@@ -280,15 +277,22 @@
         <button type="button" onclick="handleSaveLayanan(this)" class="btn-apple-primary">Simpan Layanan</button>
       </div>
 
-      <!-- SUB-TAB 5: LOG AKTIVITAS TERPUSAT -->
+      <!-- SUB-TAB 5: LOG AKTIVITAS TERPISAH 3 SISTEM -->
       <div id="panelLogs" class="hidden bg-neutral-950 border border-neutral-800 rounded-3xl p-4 sm:p-6 space-y-4">
         <div class="flex items-center justify-between border-b border-neutral-800 pb-3">
           <div>
-            <h3 class="text-sm font-bold">Log Akses Semua Sistem</h3>
-            <p class="text-[11px] text-neutral-500">CMS Web, Admin Galeri, & Excel Invoice (WIB)</p>
+            <h3 class="text-sm font-bold">Log Akses Sistem</h3>
+            <p class="text-[11px] text-neutral-500">Pilih sistem untuk melihat riwayat masuk & keluar (WIB)</p>
           </div>
           <button type="button" onclick="refreshData(true)" class="px-3.5 py-2 rounded-full bg-neutral-900 border border-neutral-700 text-white font-semibold text-xs">↻ Refresh</button>
         </div>
+
+        <div class="grid grid-cols-3 gap-2 p-1 rounded-2xl bg-black border border-neutral-800">
+          <button type="button" onclick="switchLogFilter('cms')" id="logBtn-cms" class="py-2 rounded-xl bg-[#0a84ff] text-white text-xs font-semibold transition">CMS Web</button>
+          <button type="button" onclick="switchLogFilter('galeri')" id="logBtn-galeri" class="py-2 rounded-xl text-neutral-400 text-xs font-semibold transition">Admin Galeri</button>
+          <button type="button" onclick="switchLogFilter('invoice')" id="logBtn-invoice" class="py-2 rounded-xl text-neutral-400 text-xs font-semibold transition">Invoice</button>
+        </div>
+
         <div id="logsContainer" class="space-y-2.5"></div>
       </div>
     </div>
@@ -331,7 +335,9 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbz6MSlR_8XbH6VefsRfJxRY_Xu2dUgF6vjDaLKwT4Kv0Y8Bq0hHvi4U4QCHO1MQQe0/exec";
     let SESSION_TOKEN = "", SESSION_EXPIRES_AT = 0, countdownInterval = null;
-    let PORTFOLIO_STATE = [], RATECARD_STATE = null, LOGS_STATE = [];
+    let PORTFOLIO_STATE = [], RATECARD_STATE = null;
+    let LOGS_STATE = { cms: [], galeri: [], invoice: [] };
+    let CURRENT_LOG_TAB = "cms";
 
     const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -450,14 +456,26 @@
       if (notice) showToast("Data & log berhasil diperbarui!");
     }
 
+    function switchLogFilter(sys) {
+      CURRENT_LOG_TAB = sys;
+      ['cms', 'galeri', 'invoice'].forEach(k => {
+        const b = document.getElementById(`logBtn-${k}`);
+        if (b) b.className = k === sys
+          ? "py-2 rounded-xl bg-[#0a84ff] text-white text-xs font-semibold transition"
+          : "py-2 rounded-xl text-neutral-400 text-xs font-semibold transition";
+      });
+      renderLogsState();
+    }
+
     function renderLogsState() {
       const box = document.getElementById('logsContainer');
-      if (!LOGS_STATE || LOGS_STATE.length === 0) {
-        box.innerHTML = `<p class="text-xs text-neutral-500 text-center py-6">Belum ada riwayat aktivitas.</p>`;
+      const rows = (LOGS_STATE && LOGS_STATE[CURRENT_LOG_TAB]) ? LOGS_STATE[CURRENT_LOG_TAB] : [];
+      if (rows.length === 0) {
+        box.innerHTML = `<p class="text-xs text-neutral-500 text-center py-6">Belum ada riwayat aktivitas untuk sistem ini.</p>`;
         return;
       }
-      box.innerHTML = LOGS_STATE.map(row => {
-        const [waktu, aksi, akun, perangkat, aplikasi] = row;
+      box.innerHTML = rows.map(row => {
+        const [waktu, aksi, akun, perangkat] = row;
         const isMasuk = String(aksi).includes("MASUK");
         const isGagal = String(aksi).includes("GAGAL");
         const badgeStyle = isMasuk
@@ -467,15 +485,12 @@
         return `
           <div class="p-3.5 rounded-2xl bg-black border border-neutral-800/90 flex flex-col gap-1.5">
             <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold tracking-wider ${badgeStyle}">${esc(aksi)}</span>
-                <span class="px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-semibold text-neutral-300">${esc(aplikasi || 'CMS Web')}</span>
-              </div>
+              <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold tracking-wider ${badgeStyle}">${esc(aksi)}</span>
               <span class="text-[11px] font-mono text-neutral-400">${esc(waktu)}</span>
             </div>
             <div class="flex items-center justify-between text-xs text-neutral-300 pt-1">
               <span>Akun: <strong class="text-white">${esc(akun)}</strong></span>
-              <span class="text-[11px] text-neutral-400 truncate max-w-[180px]">${esc(perangkat)}</span>
+              <span class="text-[11px] text-neutral-400 truncate max-w-[190px]">${esc(perangkat)}</span>
             </div>
           </div>`;
       }).join('');
@@ -560,7 +575,7 @@
     function renderDashboard(data) {
       PORTFOLIO_STATE = data.portfolio || [];
       RATECARD_STATE = data.ratecard || null;
-      LOGS_STATE = data.logs || [];
+      LOGS_STATE = data.logsBySystem || { cms: [], galeri: [], invoice: [] };
       renderPortfolioState();
       renderRatecardEditor();
       renderLogsState();
