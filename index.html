@@ -17,7 +17,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+
     html, body {
       width: 100%;
       height: 100%;
@@ -25,10 +30,11 @@
       padding: 0;
       overflow: hidden;
       background-color: #000000;
-      color: #F5F5F7;
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #f5f5f7;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", sans-serif;
     }
 
+    /* Anti auto-zoom & pastikan keyboard iOS selalu muncul */
     input, textarea, select {
       -webkit-user-select: text !important;
       user-select: text !important;
@@ -39,10 +45,125 @@
     .safe-top { padding-top: max(14px, env(safe-area-inset-top)); }
     .safe-bottom { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
     .tab-active { background: #fff; color: #000; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
     .nav-btn { color: #737373; transition: all 0.2s ease; }
     .nav-btn.active { color: #FFFFFF; }
     .nav-btn.active .nav-pill { background: rgba(255, 255, 255, 0.14); }
+
+    /* =========================================
+       APPLE-STYLE LOGIN GATE (IDENTIK GALERI)
+       ========================================= */
+    .login-wrapper {
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 0%, #1c1c24 0%, #000000 65%);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 370px;
+      background: rgba(28, 28, 30, 0.78);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
+      padding: 36px 28px 30px;
+      text-align: center;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85);
+    }
+
+    .login-logo {
+      width: 126px;
+      height: auto;
+      margin: 0 auto 20px;
+      display: block;
+    }
+
+    .login-sub {
+      margin: 0 0 26px;
+      font-size: 13.5px;
+      color: #98989d;
+    }
+
+    .ios-input-stack {
+      background: rgba(44, 44, 46, 0.75);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 18px;
+    }
+
+    .ios-input-stack input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 14px 16px;
+      color: #ffffff;
+      outline: none;
+    }
+
+    .ios-input-stack input::placeholder {
+      color: #636366;
+    }
+
+    .ios-divider {
+      height: 0.5px;
+      background: rgba(84, 84, 88, 0.45);
+      margin-left: 16px;
+    }
+
+    .password-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-row input {
+      padding-right: 72px;
+    }
+
+    .btn-toggle-pass {
+      position: absolute;
+      right: 12px;
+      background: transparent;
+      border: none;
+      color: #0a84ff;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 6px 8px;
+    }
+
+    .btn-apple-primary {
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 13px;
+      border: none;
+      background: #0a84ff;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.12s ease;
+    }
+
+    .btn-apple-primary:hover:not(:disabled) {
+      background: #409cff;
+    }
+
+    .btn-apple-primary:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    #login-error {
+      margin-top: 14px;
+      font-size: 13px;
+      color: #ff453a;
+      min-height: 18px;
+    }
   </style>
 </head>
 <body class="flex flex-col h-screen w-screen bg-black">
@@ -59,37 +180,37 @@
 
     <div id="sessionBadge" class="hidden items-center gap-2">
       <span class="text-[11px] font-mono text-neutral-400">Sesi: <strong id="timerDisplay" class="text-white">10:00</strong></span>
-      <button type="button" onclick="forceLogout('MANUAL', 'Logout berhasil.')" class="px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 text-[11px] font-semibold">Logout</button>
+      <button type="button" onclick="forceLogout('MANUAL', 'Berhasil keluar & seluruh cache sesi telah dibersihkan.')" class="px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 text-[11px] font-semibold">Keluar</button>
     </div>
   </header>
 
   <!-- VIEW 1: CMS WEBSITE -->
-  <main id="view-cms" class="flex-1 overflow-y-auto p-4 sm:p-6 max-w-4xl w-full mx-auto">
+  <main id="view-cms" class="flex-1 overflow-y-auto w-full">
     
-    <!-- LOGIN SCREEN -->
-    <div id="loginBox" class="mt-8 border border-neutral-800 bg-neutral-950 rounded-3xl p-7 max-w-md mx-auto shadow-2xl">
-      <div class="text-center mb-6">
-        <span class="text-[11px] tracking-[0.25em] uppercase text-emerald-400 font-semibold">NADI CORNER CMS</span>
-        <h2 class="text-2xl font-bold mt-2">Admin Login</h2>
-        <p class="text-xs text-neutral-500 mt-1">Setiap akses masuk & keluar tercatat otomatis</p>
+    <!-- 1. APPLE-STYLE LOGIN GATE -->
+    <div id="loginBox" class="login-wrapper">
+      <div class="login-card">
+        <img class="login-logo" src="https://lh3.googleusercontent.com/d/1I00_k9TU6xiqS3jRxG0SLVdLqwC-py8e=s0" alt="NADICORNER">
+        <p class="login-sub">Masuk untuk mengelola konten website</p>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="ios-input-stack">
+            <input type="text" id="userInput" required autocomplete="off" autocapitalize="none" placeholder="Username">
+            <div class="ios-divider"></div>
+            <div class="password-row">
+              <input type="password" id="passInput" required autocomplete="off" placeholder="Password">
+              <button type="button" class="btn-toggle-pass" id="btnTogglePass" onclick="togglePassVisibility()">Lihat</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-apple-primary" id="btnLogin">Lanjutkan</button>
+          <div id="login-error"></div>
+        </form>
       </div>
-      <form onsubmit="handleLogin(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs text-neutral-400 mb-1.5">Username</label>
-          <input type="text" id="userInput" autocomplete="username" autocapitalize="none" required placeholder="Username" class="w-full px-4 py-3 rounded-2xl bg-black border border-neutral-800 focus:border-white outline-none">
-        </div>
-        <div>
-          <label class="block text-xs text-neutral-400 mb-1.5">Password</label>
-          <input type="password" id="passInput" autocomplete="current-password" required placeholder="Password" class="w-full px-4 py-3 rounded-2xl bg-black border border-neutral-800 focus:border-white outline-none">
-        </div>
-        <button type="submit" id="btnLogin" class="w-full py-3.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest active:scale-95 transition mt-2">
-          Masuk Dashboard
-        </button>
-      </form>
     </div>
 
-    <!-- DASHBOARD PANEL -->
-    <div id="mainApp" class="hidden space-y-5 pb-10">
+    <!-- 2. DASHBOARD PANEL -->
+    <div id="mainApp" class="hidden space-y-5 p-4 sm:p-6 max-w-4xl w-full mx-auto pb-10">
       <div class="flex items-center gap-2 overflow-x-auto pb-1">
         <button type="button" onclick="switchCmsSubTab('portfolio')" id="tabPort" class="tab-active px-4 py-2 rounded-full text-xs font-semibold shrink-0">Kurasi Portfolio</button>
         <button type="button" onclick="switchCmsSubTab('ratecard')" id="tabRate" class="px-4 py-2 rounded-full bg-neutral-900 text-neutral-400 text-xs font-semibold shrink-0">Ratecard</button>
@@ -109,18 +230,18 @@
           </div>
           <div class="flex items-center gap-2">
             <button type="button" onclick="refreshData(true)" id="btnSync" class="px-3.5 py-2 rounded-full bg-neutral-900 border border-neutral-700 text-white font-semibold text-xs">↻ Sync</button>
-            <button type="button" onclick="handleSavePortfolio(this)" class="btn-save-port px-4 py-2 rounded-full bg-white text-black font-bold text-xs uppercase">Simpan</button>
+            <button type="button" onclick="handleSavePortfolio(this)" class="btn-save-port px-4 py-2 rounded-full bg-[#0a84ff] text-white font-semibold text-xs">Simpan</button>
           </div>
         </div>
         <div id="portfolioList" class="space-y-3"></div>
-        <button type="button" onclick="handleSavePortfolio(this)" class="btn-save-port w-full py-3.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest">Simpan Pilihan Portfolio</button>
+        <button type="button" onclick="handleSavePortfolio(this)" class="btn-save-port btn-apple-primary">Simpan Pilihan Portfolio</button>
       </div>
 
       <!-- SUB-TAB 2: RATECARD -->
       <div id="panelRatecard" class="hidden bg-neutral-950 border border-neutral-800 rounded-3xl p-4 sm:p-6 space-y-5">
         <div class="flex items-center justify-between border-b border-neutral-800 pb-3">
           <h3 class="text-sm font-bold">Pengaturan Ratecard</h3>
-          <button type="button" onclick="handleSaveRatecard(this)" class="btn-save-rate px-4 py-2 rounded-full bg-white text-black font-bold text-xs uppercase">Simpan</button>
+          <button type="button" onclick="handleSaveRatecard(this)" class="btn-save-rate px-4 py-2 rounded-full bg-[#0a84ff] text-white font-semibold text-xs">Simpan</button>
         </div>
         <div class="space-y-3">
           <div><label class="block text-xs text-neutral-400 mb-1">Eyebrow Badge</label><input type="text" id="rcEyebrow" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-neutral-800"></div>
@@ -131,32 +252,32 @@
         <div id="rcPackagesContainer" class="space-y-4"></div>
         <div><label class="block text-xs text-neutral-400 mb-1">Fitur Standar (1 baris = 1 poin)</label><textarea id="rcBaseFeatures" rows="5" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-neutral-800"></textarea></div>
         <div class="space-y-2">
-          <div class="flex justify-between items-center"><label class="text-xs text-neutral-400">Add-On Service</label><button type="button" onclick="RATECARD_STATE.addons.push({name:'Add-On',price:'Rp 0'});renderRatecardEditor();" class="text-xs text-emerald-400">+ Tambah</button></div>
+          <div class="flex justify-between items-center"><label class="text-xs text-neutral-400">Add-On Service</label><button type="button" onclick="RATECARD_STATE.addons.push({name:'Add-On',price:'Rp 0'});renderRatecardEditor();" class="text-xs text-[#0a84ff] font-medium">+ Tambah</button></div>
           <div id="rcAddonsContainer" class="space-y-2"></div>
         </div>
         <div><label class="block text-xs text-neutral-400 mb-1">Syarat & Ketentuan (1 baris = 1 poin)</label><textarea id="rcTerms" rows="4" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-neutral-800"></textarea></div>
         <div class="space-y-2">
-          <div class="flex justify-between items-center"><label class="text-xs text-neutral-400">FAQ</label><button type="button" onclick="RATECARD_STATE.faqs.push({q:'Pertanyaan?',a:'Jawaban...'});renderRatecardEditor();" class="text-xs text-emerald-400">+ Tambah FAQ</button></div>
+          <div class="flex justify-between items-center"><label class="text-xs text-neutral-400">FAQ</label><button type="button" onclick="RATECARD_STATE.faqs.push({q:'Pertanyaan?',a:'Jawaban...'});renderRatecardEditor();" class="text-xs text-[#0a84ff] font-medium">+ Tambah FAQ</button></div>
           <div id="rcFaqsContainer" class="space-y-3"></div>
         </div>
-        <button type="button" onclick="handleSaveRatecard(this)" class="btn-save-rate w-full py-3.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest">Simpan Semua Ratecard</button>
+        <button type="button" onclick="handleSaveRatecard(this)" class="btn-save-rate btn-apple-primary">Simpan Semua Ratecard</button>
       </div>
 
       <!-- SUB-TAB 3: JUDUL & TEKS -->
       <div id="panelTitles" class="hidden bg-neutral-950 border border-neutral-800 rounded-3xl p-4 sm:p-6 space-y-5">
         <div class="flex items-center justify-between border-b border-neutral-800 pb-3">
           <h3 class="text-sm font-bold">Edit Judul & Teks Beranda</h3>
-          <button type="button" onclick="handleSaveSettings(this)" class="btn-save-set px-4 py-2 rounded-full bg-white text-black font-bold text-xs uppercase">Simpan</button>
+          <button type="button" onclick="handleSaveSettings(this)" class="btn-save-set px-4 py-2 rounded-full bg-[#0a84ff] text-white font-semibold text-xs">Simpan</button>
         </div>
         <div id="settingsGroupedForm" class="space-y-5"></div>
-        <button type="button" onclick="handleSaveSettings(this)" class="btn-save-set w-full py-3.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest">Simpan Semua Perubahan</button>
+        <button type="button" onclick="handleSaveSettings(this)" class="btn-save-set btn-apple-primary">Simpan Semua Perubahan</button>
       </div>
 
       <!-- SUB-TAB 4: LAYANAN -->
       <div id="panelLayanan" class="hidden bg-neutral-950 border border-neutral-800 rounded-3xl p-4 sm:p-6 space-y-4">
         <h3 class="text-sm font-bold">Edit 4 Kartu Layanan Beranda</h3>
         <div id="layananForm" class="space-y-4"></div>
-        <button type="button" onclick="handleSaveLayanan(this)" class="w-full py-3.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest">Simpan Layanan</button>
+        <button type="button" onclick="handleSaveLayanan(this)" class="btn-apple-primary">Simpan Layanan</button>
       </div>
 
       <!-- SUB-TAB 5: LOG AKTIVITAS TERPUSAT -->
@@ -214,6 +335,14 @@
 
     const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+    function togglePassVisibility() {
+      const passEl = document.getElementById('passInput');
+      const btn = document.getElementById('btnTogglePass');
+      const isHidden = passEl.type === 'password';
+      passEl.type = isHidden ? 'text' : 'password';
+      btn.textContent = isHidden ? 'Sembunyi' : 'Lihat';
+    }
+
     function getDeviceSummary() {
       const ua = navigator.userAgent || "";
       const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
@@ -230,9 +359,9 @@
       return `${device} • ${isStandalone ? "App Fullscreen" : browser}`;
     }
 
-    async function callApi(action, dataObj, btn) {
+    async function callApi(action, dataObj, btn, isLoginAction) {
       const orig = btn ? btn.innerText : "";
-      if (btn) { btn.disabled = true; btn.innerText = "Memproses..."; }
+      if (btn) { btn.disabled = true; btn.innerText = isLoginAction ? "Memverifikasi..." : "Memproses..."; }
       try {
         const res = await fetch(API_URL, {
           method: "POST",
@@ -245,8 +374,14 @@
         if (typeof json.data === "string") showToast(json.data);
         return json.data;
       } catch (err) {
-        if (err.message.includes("SESSION_EXPIRED")) forceLogout("TIMEOUT", "Sesi habis. Silakan login kembali.");
-        else alert(err.message);
+        if (isLoginAction) {
+          document.getElementById('login-error').textContent = err.message;
+          document.getElementById('passInput').value = "";
+        } else if (err.message.includes("SESSION_EXPIRED")) {
+          forceLogout("TIMEOUT", "Sesi 10 menit telah berakhir. Silakan login kembali.");
+        } else {
+          alert(err.message);
+        }
         throw err;
       } finally {
         if (btn) { btn.disabled = false; btn.innerText = orig; }
@@ -255,15 +390,16 @@
 
     async function handleLogin(e) {
       e.preventDefault();
+      document.getElementById('login-error').textContent = "";
       const btn = document.getElementById('btnLogin');
       const res = await callApi("login", {
         username: document.getElementById('userInput').value,
         password: document.getElementById('passInput').value
-      }, btn);
+      }, btn, true);
 
       SESSION_TOKEN = res.token;
       SESSION_EXPIRES_AT = res.expiresAt;
-      document.getElementById('loginBox').classList.add('hidden');
+      document.getElementById('loginBox').style.display = 'none';
       document.getElementById('mainApp').classList.remove('hidden');
       document.getElementById('sessionBadge').classList.replace('hidden', 'flex');
       startSessionTimer();
@@ -277,9 +413,12 @@
       try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
       document.getElementById('userInput').value = "";
       document.getElementById('passInput').value = "";
+      document.getElementById('passInput').type = "password";
+      document.getElementById('btnTogglePass').textContent = "Lihat";
       document.getElementById('mainApp').classList.add('hidden');
       document.getElementById('sessionBadge').classList.replace('flex', 'hidden');
-      document.getElementById('loginBox').classList.remove('hidden');
+      document.getElementById('loginBox').style.display = 'flex';
+      document.getElementById('login-error').textContent = msg || "";
       if (t) {
         fetch(API_URL, {
           method: "POST",
@@ -287,14 +426,13 @@
           body: JSON.stringify({ action: "logout", token: t, reason: reason || "MANUAL", deviceInfo: getDeviceSummary() })
         }).catch(()=>{});
       }
-      if (msg) alert(msg);
     }
 
     function startSessionTimer() {
       clearInterval(countdownInterval);
       countdownInterval = setInterval(() => {
         const rem = SESSION_EXPIRES_AT - Date.now();
-        if (rem <= 0) return forceLogout("TIMEOUT", "Waktu sesi 10 menit habis. Otomatis logout.");
+        if (rem <= 0) return forceLogout("TIMEOUT", "Waktu sesi 10 menit habis. Otomatis keluar.");
         const sec = Math.floor(rem / 1000);
         document.getElementById('timerDisplay').innerText = `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
       }, 1000);
@@ -431,7 +569,7 @@
       data.settings.forEach(r => { (groups[r[2] || 'Lainnya'] ||= []).push(r); });
       document.getElementById('settingsGroupedForm').innerHTML = Object.entries(groups).map(([cat, rows]) => `
         <div class="p-4 rounded-2xl bg-black/60 border border-neutral-800 space-y-3">
-          <h4 class="text-xs font-bold uppercase tracking-widest text-emerald-400">${esc(cat)}</h4>
+          <h4 class="text-xs font-bold uppercase tracking-widest text-[#0a84ff]">${esc(cat)}</h4>
           ${rows.map(r => `
             <div>
               <label class="block text-xs text-neutral-400 mb-1">${esc(r[3])}</label>
