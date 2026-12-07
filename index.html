@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>NADI CORNER App</title>
+  <title>NADI CORNER Admin</title>
 
-  <!-- WAJIB UNTUK FULLSCREEN NATIVE iOS -->
-  <link rel="manifest" href="manifest.json">
+  <!-- KONFIGURASI FULLSCREEN NATIVE iOS -->
+  <link rel="manifest" href="./manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,10 +15,10 @@
   <link rel="apple-touch-icon" href="./LOGO-PNG-ICO.png">
 
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <style>
-    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       width: 100%;
       height: 100%;
@@ -29,98 +29,413 @@
       color: #F5F5F7;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     }
+
+    /* WAJIB AGAR KEYBOARD iOS SELALU MUNCUL & TIDAK AUTO-ZOOM */
+    input, textarea, select {
+      -webkit-user-select: text !important;
+      user-select: text !important;
+      font-size: 16px !important;
+    }
+
+    .font-serif-italic { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; }
     .safe-top { padding-top: max(14px, env(safe-area-inset-top)); }
     .safe-bottom { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
-    .app-frame { width: 100%; height: 100%; border: none; background: #000000; display: none; }
-    .app-frame.active { display: block; }
+    .tab-active { background: #fff; color: #000; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     .nav-btn { color: #737373; transition: all 0.2s ease; }
     .nav-btn.active { color: #FFFFFF; }
     .nav-btn.active .nav-pill { background: rgba(255, 255, 255, 0.14); }
   </style>
 </head>
-<body class="flex flex-col h-screen w-screen bg-black select-none">
+<body class="flex flex-col h-screen w-screen bg-black">
 
-  <!-- TOP STATUS / HEADER BAR -->
+  <!-- TOP HEADER BAR -->
   <header class="safe-top bg-neutral-950 border-b border-neutral-900 px-4 pb-3 flex items-center justify-between shrink-0 z-30">
     <div class="flex items-center gap-2.5">
       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
       <div>
         <h1 id="headerTitle" class="text-sm font-bold tracking-tight text-white leading-none">CMS Website</h1>
-        <p id="headerSub" class="text-[10px] text-neutral-500 mt-0.5 font-mono">nadicorner.com/admin</p>
+        <p id="headerSub" class="text-[10px] text-neutral-500 mt-0.5 font-mono">nadicorner.com</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
-      <button type="button" onclick="reloadActiveTab()" aria-label="Refresh" class="w-8 h-8 rounded-full bg-neutral-900 active:bg-neutral-800 border border-neutral-800 flex items-center justify-center text-neutral-300">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
-      </button>
+    <div id="sessionBadge" class="hidden items-center gap-2">
+      <span class="text-[11px] font-mono text-neutral-400">Sesi: <strong id="timerDisplay" class="text-white">10:00</strong></span>
+      <button type="button" onclick="forceLogout('Logout berhasil.')" class="px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 text-[11px] font-semibold">Logout</button>
     </div>
   </header>
 
-  <!-- MAIN VIEWPORT -->
-  <main class="relative flex-1 w-full bg-black overflow-hidden">
-    <iframe id="frame-cms" class="app-frame active" src="https://script.google.com/macros/s/AKfycbz6MSlR_8XbH6VefsRfJxRY_Xu2dUgF6vjDaLKwT4Kv0Y8Bq0hHvi4U4QCHO1MQQe0/exec?page=admin" allow="clipboard-write"></iframe>
-    <iframe id="frame-galeri" class="app-frame" data-src="https://admin.nadicorner.com" allow="clipboard-write"></iframe>
-    <iframe id="frame-invoice" class="app-frame" data-src="https://invoice.nadicorner.com" allow="clipboard-write"></iframe>
+  <!-- VIEW 1: CMS WEBSITE (DIRECT NATIVE VIEW — TANPA IFRAME) -->
+  <main id="view-cms" class="flex-1 overflow-y-auto p-4 sm:p-6 max-w-4xl w-full mx-auto">
+    
+    <!-- LOGIN SCREEN -->
+    <div id="loginBox" class="mt-8 border border-neutral-800 bg-neutral-950 rounded-3xl p-7 max-w-md mx-auto shadow-2xl">
+      <div class="text-center mb-6">
+        <span class="text-[11px] tracking-[0.25em] uppercase text-emerald-400 font-semibold">NADI CORNER CMS</span>
+        <h2 class="text-2xl font-bold mt-2">Admin Login</h2>
+        <p class="text-xs text-neutral-500 mt-1">Auto-logout & bersih cache setelah 10 menit</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs text-neutral-400 mb-1.5">Username</label>
+          <input type="text" id="userInput" autocomplete="username" autocapitalize="none" required placeholder="Username" class="w-full px-4 py-3 rounded-2xl bg-black border border-neutral-800 focus:border-white outline-none">
+        </div>
+        <div>
+          <label class="block text-xs text-neutral-400 mb-1.5">Password</label>
+          <input type="password" id="passInput" autocomplete="current-password" required placeholder="Password" class="w-full px-4 py-3 rounded-2xl bg-black border border-neutral-800 focus:border-white outline-none">
+        </div>
+        <button type="submit" id="btnLogin" class="w-full py-3.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest active:scale-95 transition mt-2">
+          Masuk Dashboard
+        </button>
+      </form>
+    </div>
+
+    <!-- DASHBOARD PANEL -->
+    <div id="mainApp" class="hidden space-y-5 pb-10">
+      <!-- Sub-Navigasi CMS -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        <button type="button" onclick="switchCmsSubTab('portfolio')" id="tabPort" class="tab-active px-4 py-2 rounded-full text-xs font-semibold shrink-0">Kurasi Portfolio</button>
+        <button type="button" onclick="switchCmsSubTab('ratecard')" id="tabRate" class="px-4 py-2 rounded-full bg-neutral-900 text-neutral-400 text-xs font-semibold shrink-0">Ratecard</button>
+        <button type="button" onclick="switchCmsSubTab('titles')" id="tabTitles" class="px-4 py-2 rounded-full bg-neutral-900 text-neutral-400 text-xs font-semibold shrink-0">Judul & Teks</button>
+        <button type="button" onclick="switchCmsSubTab('layanan')" id="tabLay" class="px-4 py-2 rounded-full bg-neutral-900 text-neutral-400 text-xs font-semibold shrink-0">Layanan</button>
+      </div>
+
+      <div id="toast" class="hidden p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs text-center font-medium"></div>
+
+      <!-- SUB-TAB 1: PORTFOLIO -->
+      <div id="panelPortfolio" class="bg-neutral-950 border border-neutral-800 rounded-3xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-3">
+          <div>
+            <h3 class="text-sm font-bold">Pilih Portfolio & Judul Custom</h3>
+            <p class="text-[11px] text-neutral-500"><span id="activeCountBadge" class="text-emerald-400 font-semibold">0 terpilih</span></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="refreshData(true)" id="btnSync" class="px-3.5 py-2 rounded-full bg-neutral-900 border border-neutral-700 text-white font-semibold text-xs">↻ Sync</button>
+            <button type="button" onclick="handleSavePortfolio(this)" class="btn-save-port px-4 py-2 rounded-full bg-white text-black font-bold text-xs uppercase">Simpan</button>
+          </div>
+        </div>
+        <div id="portfolioList" class="space-y-3"></div>
+        <button type="button" onclick="handleSavePortfolio(this)" class="btn-save-port w-full py-3.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest">Simpan Pilihan Portfolio</button>
+      </div>
+
+      <!-- SUB-TAB 2: RATECARD -->
+      <div id="panelRatecard" class="hidden bg-neutral-950 border border-neutral-800 rounded-3xl p-4 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between border-b border-neutral-800 pb-3">
+          <h3 class="text-sm font-bold">Pengaturan Ratecard</h3>
+          <button type="button" onclick="handleSaveRatecard(this)" class="btn-save-rate px-4 py-2 rounded-full bg-white text-black font-bold text-xs uppercase">Simpan</button>
+        </div>
+        <div class="space-y-3">
+          <div><label class="block text-xs text-neutral-400 mb-1">Eyebrow Badge</label><input type="text" id="rcEyebrow" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-neutral-800"></div>
+          <div><label class="block text-xs text-neutral-400 mb-1">Nomor WA Booking</label><input type="text" id="rcWaNumber" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-neutral-800"></div>
+          <div><label class="block text-xs text-neutral-400 mb-1">Judul Baris 1</label><input type="text" id="rcTitle1" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-neutral-800"></div>
+          <div><label class="block text-xs text-neutral-400 mb-1">Judul Baris 2 (Miring)</label><input type="text" id="rcTitle2Italic" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-neutral-800"></div>
+        </div>
+        <div id="rcPackagesContainer" class="space-y-4"></div>
+        <div><label class="block text-xs text-neutral-400 mb-1">Fitur Standar (1 baris = 1 poin)</label><textarea id="rcBaseFeatures" rows="5" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-neutral-800"></textarea></div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center"><label class="text-xs text-neutral-400">Add-On Service</label><button type="button" onclick="RATECARD_STATE.addons.push({name:'Add-On',price:'Rp 0'});renderRatecardEditor();" class="text-xs text-emerald-400">+ Tambah</button></div>
+          <div id="rcAddonsContainer" class="space-y-2"></div>
+        </div>
+        <div><label class="block text-xs text-neutral-400 mb-1">Syarat & Ketentuan (1 baris = 1 poin)</label><textarea id="rcTerms" rows="4" class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-neutral-800"></textarea></div>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center"><label class="text-xs text-neutral-400">FAQ</label><button type="button" onclick="RATECARD_STATE.faqs.push({q:'Pertanyaan?',a:'Jawaban...'});renderRatecardEditor();" class="text-xs text-emerald-400">+ Tambah FAQ</button></div>
+          <div id="rcFaqsContainer" class="space-y-3"></div>
+        </div>
+        <button type="button" onclick="handleSaveRatecard(this)" class="btn-save-rate w-full py-3.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest">Simpan Semua Ratecard</button>
+      </div>
+
+      <!-- SUB-TAB 3: JUDUL & TEKS -->
+      <div id="panelTitles" class="hidden bg-neutral-950 border border-neutral-800 rounded-3xl p-4 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between border-b border-neutral-800 pb-3">
+          <h3 class="text-sm font-bold">Edit Judul & Teks Beranda</h3>
+          <button type="button" onclick="handleSaveSettings(this)" class="btn-save-set px-4 py-2 rounded-full bg-white text-black font-bold text-xs uppercase">Simpan</button>
+        </div>
+        <div id="settingsGroupedForm" class="space-y-5"></div>
+        <button type="button" onclick="handleSaveSettings(this)" class="btn-save-set w-full py-3.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest">Simpan Semua Perubahan</button>
+      </div>
+
+      <!-- SUB-TAB 4: LAYANAN -->
+      <div id="panelLayanan" class="hidden bg-neutral-950 border border-neutral-800 rounded-3xl p-4 sm:p-6 space-y-4">
+        <h3 class="text-sm font-bold">Edit 4 Kartu Layanan Beranda</h3>
+        <div id="layananForm" class="space-y-4"></div>
+        <button type="button" onclick="handleSaveLayanan(this)" class="w-full py-3.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-widest">Simpan Layanan</button>
+      </div>
+    </div>
   </main>
+
+  <!-- VIEW 2: ADMIN GALERI -->
+  <section id="view-galeri" class="hidden flex-1 w-full bg-black overflow-hidden">
+    <iframe id="frame-galeri" class="w-full h-full border-none" data-src="https://admin.nadicorner.com"></iframe>
+  </section>
+
+  <!-- VIEW 3: INVOICE -->
+  <section id="view-invoice" class="hidden flex-1 w-full bg-black overflow-hidden">
+    <iframe id="frame-invoice" class="w-full h-full border-none" data-src="https://invoice.nadicorner.com"></iframe>
+  </section>
 
   <!-- NATIVE BOTTOM TAB BAR -->
   <nav class="safe-bottom bg-neutral-950 border-t border-neutral-900 px-2 pt-2 flex items-center justify-around shrink-0 z-30">
-    <button type="button" onclick="switchAppTab('cms')" id="btn-cms" class="nav-btn active flex-1 flex flex-col items-center gap-1 py-1 focus:outline-none">
+    <button type="button" onclick="switchMainTab('cms')" id="btn-cms" class="nav-btn active flex-1 flex flex-col items-center gap-1 py-1">
       <div class="nav-pill px-4 py-1 rounded-full">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/></svg>
       </div>
-      <span class="text-[10px] font-semibold tracking-wide">CMS Web</span>
+      <span class="text-[10px] font-semibold">CMS Web</span>
     </button>
 
-    <button type="button" onclick="switchAppTab('galeri')" id="btn-galeri" class="nav-btn flex-1 flex flex-col items-center gap-1 py-1 focus:outline-none">
+    <button type="button" onclick="switchMainTab('galeri')" id="btn-galeri" class="nav-btn flex-1 flex flex-col items-center gap-1 py-1">
       <div class="nav-pill px-4 py-1 rounded-full">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
       </div>
-      <span class="text-[10px] font-semibold tracking-wide">Galeri</span>
+      <span class="text-[10px] font-semibold">Galeri</span>
     </button>
 
-    <button type="button" onclick="switchAppTab('invoice')" id="btn-invoice" class="nav-btn flex-1 flex flex-col items-center gap-1 py-1 focus:outline-none">
+    <button type="button" onclick="switchMainTab('invoice')" id="btn-invoice" class="nav-btn flex-1 flex flex-col items-center gap-1 py-1">
       <div class="nav-pill px-4 py-1 rounded-full">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
       </div>
-      <span class="text-[10px] font-semibold tracking-wide">Invoice</span>
+      <span class="text-[10px] font-semibold">Invoice</span>
     </button>
   </nav>
 
   <script>
-    const TAB_META = {
-      cms: { title: "CMS Website", sub: "nadicorner.com/admin" },
-      galeri: { title: "Admin Galeri", sub: "admin.nadicorner.com" },
-      invoice: { title: "Sistem Invoice", sub: "invoice.nadicorner.com" }
-    };
-    let currentTab = "cms";
+    const API_URL = "https://script.google.com/macros/s/AKfycbz6MSlR_8XbH6VefsRfJxRY_Xu2dUgF6vjDaLKwT4Kv0Y8Bq0hHvi4U4QCHO1MQQe0/exec";
+    let SESSION_TOKEN = "", SESSION_EXPIRES_AT = 0, countdownInterval = null;
+    let PORTFOLIO_STATE = [], RATECARD_STATE = null;
 
-    function switchAppTab(tabKey) {
-      currentTab = tabKey;
-      Object.keys(TAB_META).forEach(k => {
-        const frame = document.getElementById(`frame-${k}`);
+    const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    async function callApi(action, dataObj, btn) {
+      const orig = btn ? btn.innerText : "";
+      if (btn) { btn.disabled = true; btn.innerText = "Memproses..."; }
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action, token: SESSION_TOKEN, ...dataObj })
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || "Gagal memproses");
+        if (typeof json.data === "string") showToast(json.data);
+        return json.data;
+      } catch (err) {
+        if (err.message.includes("SESSION_EXPIRED")) forceLogout("Sesi habis. Silakan login kembali.");
+        else alert(err.message);
+        throw err;
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = orig; }
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnLogin');
+      const res = await callApi("login", {
+        username: document.getElementById('userInput').value,
+        password: document.getElementById('passInput').value
+      }, btn);
+
+      SESSION_TOKEN = res.token;
+      SESSION_EXPIRES_AT = res.expiresAt;
+      document.getElementById('loginBox').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      document.getElementById('sessionBadge').classList.replace('hidden', 'flex');
+      startSessionTimer();
+      renderDashboard(res.data);
+    }
+
+    async function forceLogout(msg) {
+      clearInterval(countdownInterval);
+      const t = SESSION_TOKEN;
+      SESSION_TOKEN = ""; SESSION_EXPIRES_AT = 0;
+      try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
+      document.getElementById('userInput').value = "";
+      document.getElementById('passInput').value = "";
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('sessionBadge').classList.replace('flex', 'hidden');
+      document.getElementById('loginBox').classList.remove('hidden');
+      if (t) fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "logout", token: t }) }).catch(()=>{});
+      if (msg) alert(msg);
+    }
+
+    function startSessionTimer() {
+      clearInterval(countdownInterval);
+      countdownInterval = setInterval(() => {
+        const rem = SESSION_EXPIRES_AT - Date.now();
+        if (rem <= 0) return forceLogout("Waktu sesi 10 menit habis. Otomatis logout.");
+        const sec = Math.floor(rem / 1000);
+        document.getElementById('timerDisplay').innerText = `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
+      }, 1000);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg; t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+
+    async function refreshData(notice) {
+      const data = await callApi("getAdminData", {}, document.getElementById('btnSync'));
+      renderDashboard(data);
+      if (notice) showToast("Katalog berhasil disinkronkan!");
+    }
+
+    function renderPortfolioState() {
+      const list = document.getElementById('portfolioList');
+      const total = PORTFOLIO_STATE.length;
+      let activeCount = 0;
+
+      list.innerHTML = PORTFOLIO_STATE.map((item, idx) => {
+        if (item.tampil) activeCount++;
+        return `
+          <div class="p-3.5 rounded-2xl border space-y-2.5 ${item.tampil ? 'bg-black border-neutral-700' : 'bg-black/40 border-neutral-900 opacity-65'}">
+            <div class="flex items-center gap-3">
+              <div class="flex flex-col gap-1 shrink-0">
+                <button type="button" onclick="moveItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="w-7 h-7 rounded bg-neutral-900 text-white text-xs">▲</button>
+                <button type="button" onclick="moveItem(${idx}, 1)" ${idx === total - 1 ? 'disabled' : ''} class="w-7 h-7 rounded bg-neutral-900 text-white text-xs">▼</button>
+              </div>
+              <img loading="lazy" src="https://drive.google.com/thumbnail?id=${esc(item.imgId)}&sz=w160" class="w-12 h-14 object-cover rounded-xl bg-neutral-900 shrink-0">
+              <div class="flex-1 min-w-0">
+                <span class="text-[10px] font-mono text-neutral-400 block truncate">slug: ${esc(item.slug)}</span>
+                <label class="inline-flex items-center gap-2 mt-1.5 px-3 py-1 rounded-lg border ${item.tampil ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-neutral-900 border-neutral-800 text-neutral-400'}">
+                  <input type="checkbox" ${item.tampil ? 'checked' : ''} onchange="PORTFOLIO_STATE[${idx}].tampil = this.checked; renderPortfolioState();" class="w-4 h-4 accent-emerald-400">
+                  <span class="text-xs font-bold uppercase">${item.tampil ? 'Tampil' : 'Sembunyi'}</span>
+                </label>
+              </div>
+            </div>
+            <input type="text" value="${esc(item.customTitle)}" oninput="PORTFOLIO_STATE[${idx}].customTitle = this.value" placeholder="(Kosong — tidak tampilkan judul)" class="w-full px-3.5 py-2.5 rounded-xl bg-neutral-950 border border-neutral-800 focus:border-white outline-none font-serif-italic text-white">
+          </div>`;
+      }).join('');
+      document.getElementById('activeCountBadge').innerText = `${activeCount} dari ${total} tampil`;
+    }
+
+    function moveItem(idx, dir) {
+      const t = idx + dir;
+      if (t < 0 || t >= PORTFOLIO_STATE.length) return;
+      [PORTFOLIO_STATE[idx], PORTFOLIO_STATE[t]] = [PORTFOLIO_STATE[t], PORTFOLIO_STATE[idx]];
+      renderPortfolioState();
+    }
+
+    function renderRatecardEditor() {
+      if (!RATECARD_STATE) return;
+      document.getElementById('rcEyebrow').value = RATECARD_STATE.eyebrow || "";
+      document.getElementById('rcWaNumber').value = RATECARD_STATE.waNumber || "";
+      document.getElementById('rcTitle1').value = RATECARD_STATE.title1 || "";
+      document.getElementById('rcTitle2Italic').value = RATECARD_STATE.title2Italic || "";
+      document.getElementById('rcBaseFeatures').value = (RATECARD_STATE.baseFeatures || []).join("\n");
+      document.getElementById('rcTerms').value = (RATECARD_STATE.terms || []).join("\n");
+
+      document.getElementById('rcPackagesContainer').innerHTML = (RATECARD_STATE.packages || []).map((pkg, idx) => `
+        <div class="p-4 rounded-2xl bg-black border border-neutral-800 space-y-2.5">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-neutral-400">Paket #${idx + 1}</span>
+            <label class="text-xs text-emerald-400 flex items-center gap-1.5"><input type="checkbox" ${pkg.isFeatured ? 'checked' : ''} onchange="RATECARD_STATE.packages[${idx}].isFeatured = this.checked;"> Highlight</label>
+          </div>
+          <input type="text" value="${esc(pkg.tag)}" oninput="RATECARD_STATE.packages[${idx}].tag = this.value" placeholder="Tag Atas" class="w-full px-3 py-2 rounded-xl bg-neutral-950 border border-neutral-800">
+          <input type="text" value="${esc(pkg.badge)}" oninput="RATECARD_STATE.packages[${idx}].badge = this.value" placeholder="Badge (Opsional)" class="w-full px-3 py-2 rounded-xl bg-neutral-950 border border-neutral-800">
+          <textarea rows="2" oninput="RATECARD_STATE.packages[${idx}].name = this.value" class="w-full px-3 py-2 rounded-xl bg-neutral-950 border border-neutral-800 font-bold">${esc(pkg.name)}</textarea>
+          <input type="text" value="${esc(pkg.price)}" oninput="RATECARD_STATE.packages[${idx}].price = this.value" placeholder="Harga" class="w-full px-3 py-2 rounded-xl bg-neutral-950 border border-neutral-800 text-emerald-300 font-bold">
+          <input type="text" value="${esc(pkg.highlightPrint)}" oninput="RATECARD_STATE.packages[${idx}].highlightPrint = this.value" placeholder="Kuota Cetak" class="w-full px-3 py-2 rounded-xl bg-neutral-950 border border-neutral-800">
+          <textarea rows="2" oninput="RATECARD_STATE.packages[${idx}].exclusiveFeatures = this.value.split('\\n').map(s=>s.trim()).filter(Boolean)" placeholder="Fitur Eksklusif" class="w-full px-3 py-2 rounded-xl bg-neutral-950 border border-neutral-800">${esc((pkg.exclusiveFeatures || []).join('\n'))}</textarea>
+        </div>`).join('');
+
+      document.getElementById('rcAddonsContainer').innerHTML = (RATECARD_STATE.addons || []).map((ad, idx) => `
+        <div class="space-y-1.5 p-3 rounded-xl bg-black border border-neutral-800">
+          <input type="text" value="${esc(ad.name)}" oninput="RATECARD_STATE.addons[${idx}].name = this.value" class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800">
+          <div class="flex gap-2">
+            <input type="text" value="${esc(ad.price)}" oninput="RATECARD_STATE.addons[${idx}].price = this.value" class="flex-1 px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800">
+            <button type="button" onclick="RATECARD_STATE.addons.splice(${idx}, 1); renderRatecardEditor();" class="px-3 py-2 rounded-lg bg-red-500/15 text-red-400 text-xs font-bold">Hapus</button>
+          </div>
+        </div>`).join('');
+
+      document.getElementById('rcFaqsContainer').innerHTML = (RATECARD_STATE.faqs || []).map((fq, idx) => `
+        <div class="p-3 rounded-xl bg-black border border-neutral-800 space-y-2">
+          <input type="text" value="${esc(fq.q)}" oninput="RATECARD_STATE.faqs[${idx}].q = this.value" class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 font-semibold">
+          <textarea rows="2" oninput="RATECARD_STATE.faqs[${idx}].a = this.value" class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-neutral-300">${esc(fq.a)}</textarea>
+          <button type="button" onclick="RATECARD_STATE.faqs.splice(${idx}, 1); renderRatecardEditor();" class="text-xs text-red-400">Hapus FAQ</button>
+        </div>`).join('');
+    }
+
+    function renderDashboard(data) {
+      PORTFOLIO_STATE = data.portfolio || [];
+      RATECARD_STATE = data.ratecard || null;
+      renderPortfolioState();
+      renderRatecardEditor();
+
+      const groups = {};
+      data.settings.forEach(r => { (groups[r[2] || 'Lainnya'] ||= []).push(r); });
+      document.getElementById('settingsGroupedForm').innerHTML = Object.entries(groups).map(([cat, rows]) => `
+        <div class="p-4 rounded-2xl bg-black/60 border border-neutral-800 space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-widest text-emerald-400">${esc(cat)}</h4>
+          ${rows.map(r => `
+            <div>
+              <label class="block text-xs text-neutral-400 mb-1">${esc(r[3])}</label>
+              ${String(r[1]).length > 60
+                ? `<textarea data-key="${esc(r[0])}" rows="3" class="setting-input w-full px-3.5 py-2.5 rounded-xl bg-black border border-neutral-800">${esc(r[1])}</textarea>`
+                : `<input type="text" data-key="${esc(r[0])}" value="${esc(r[1])}" class="setting-input w-full px-3.5 py-2.5 rounded-xl bg-black border border-neutral-800">`
+              }
+            </div>`).join('')}
+        </div>`).join('');
+
+      document.getElementById('layananForm').innerHTML = data.layanan.map((r, i) => `
+        <div class="p-4 rounded-2xl bg-black border border-neutral-800 space-y-2">
+          <span class="text-xs font-bold text-neutral-400">Kartu #${i + 1}</span>
+          <input type="text" class="lay-sub w-full px-3 py-2 rounded-xl bg-neutral-950 border border-neutral-800" value="${esc(r[0])}">
+          <input type="text" class="lay-title w-full px-3 py-2 rounded-xl bg-neutral-950 border border-neutral-800" value="${esc(r[1])}">
+          <input type="text" class="lay-badge w-full px-3 py-2 rounded-xl bg-neutral-950 border border-neutral-800" value="${esc(r[2])}">
+          <input type="text" class="lay-url w-full px-3 py-2 rounded-xl bg-neutral-950 border border-neutral-800" value="${esc(r[3])}">
+        </div>`).join('');
+    }
+
+    function handleSavePortfolio(btn) { callApi("savePortfolio", { payload: PORTFOLIO_STATE }, btn); }
+
+    function handleSaveRatecard(btn) {
+      RATECARD_STATE.eyebrow = document.getElementById('rcEyebrow').value;
+      RATECARD_STATE.waNumber = document.getElementById('rcWaNumber').value;
+      RATECARD_STATE.title1 = document.getElementById('rcTitle1').value;
+      RATECARD_STATE.title2Italic = document.getElementById('rcTitle2Italic').value;
+      RATECARD_STATE.baseFeatures = document.getElementById('rcBaseFeatures').value.split('\n').map(s => s.trim()).filter(Boolean);
+      RATECARD_STATE.terms = document.getElementById('rcTerms').value.split('\n').map(s => s.trim()).filter(Boolean);
+      callApi("saveRatecard", { payload: RATECARD_STATE }, btn);
+    }
+
+    function handleSaveSettings(btn) {
+      const payload = {};
+      document.querySelectorAll('.setting-input').forEach(el => { payload[el.dataset.key] = el.value; });
+      callApi("saveSettings", { payload }, btn);
+    }
+
+    function handleSaveLayanan(btn) {
+      const subs = document.querySelectorAll('.lay-sub'), titles = document.querySelectorAll('.lay-title'), badges = document.querySelectorAll('.lay-badge'), urls = document.querySelectorAll('.lay-url');
+      const payload = Array.from(subs).map((_, i) => ({ sub: subs[i].value, title: titles[i].value, badge: badges[i].value, url: urls[i].value }));
+      callApi("saveLayanan", { payload }, btn);
+    }
+
+    function switchMainTab(tab) {
+      ['cms', 'galeri', 'invoice'].forEach(k => {
+        const view = document.getElementById(`view-${k}`);
         const btn = document.getElementById(`btn-${k}`);
-        if (k === tabKey) {
-          if (!frame.src && frame.dataset.src) frame.src = frame.dataset.src;
-          frame.classList.add('active');
+        if (k === tab) {
+          view.classList.remove('hidden');
           btn.classList.add('active');
+          const frame = document.getElementById(`frame-${k}`);
+          if (frame && !frame.src && frame.dataset.src) frame.src = frame.dataset.src;
         } else {
-          frame.classList.remove('active');
+          view.classList.add('hidden');
           btn.classList.remove('active');
         }
       });
-      document.getElementById('headerTitle').textContent = TAB_META[tabKey].title;
-      document.getElementById('headerSub').textContent = TAB_META[tabKey].sub;
+      const titles = { cms: ["CMS Website", "nadicorner.com"], galeri: ["Admin Galeri", "admin.nadicorner.com"], invoice: ["Sistem Invoice", "invoice.nadicorner.com"] };
+      document.getElementById('headerTitle').textContent = titles[tab][0];
+      document.getElementById('headerSub').textContent = titles[tab][1];
     }
 
-    function reloadActiveTab() {
-      const frame = document.getElementById(`frame-${currentTab}`);
-      if (frame && frame.src) {
-        const s = frame.src;
-        frame.src = "";
-        setTimeout(() => { frame.src = s; }, 50);
-      }
+    function switchCmsSubTab(tab) {
+      const map = { portfolio: ['panelPortfolio', 'tabPort'], ratecard: ['panelRatecard', 'tabRate'], titles: ['panelTitles', 'tabTitles'], layanan: ['panelLayanan', 'tabLay'] };
+      Object.entries(map).forEach(([k, [pId, tId]]) => {
+        document.getElementById(pId).classList.toggle('hidden', k !== tab);
+        document.getElementById(tId).className = k === tab ? 'tab-active px-4 py-2 rounded-full text-xs font-semibold shrink-0' : 'px-4 py-2 rounded-full bg-neutral-900 text-neutral-400 text-xs font-semibold shrink-0';
+      });
     }
   </script>
 </body>
