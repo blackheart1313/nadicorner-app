@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>NADI CORNER App</title>
+
+  <!-- WAJIB UNTUK FULLSCREEN NATIVE iOS -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NADI Admin">
+  <meta name="theme-color" content="#000000">
+  <link rel="apple-touch-icon" href="https://drive.google.com/thumbnail?id=1lOanldZRTx8eCigxX8s7sFnpknf3IVx8&sz=w512">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #000000;
+      color: #F5F5F7;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .safe-top { padding-top: max(14px, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+    .app-frame { width: 100%; height: 100%; border: none; background: #000000; display: none; }
+    .app-frame.active { display: block; }
+    .nav-btn { color: #737373; transition: all 0.2s ease; }
+    .nav-btn.active { color: #FFFFFF; }
+    .nav-btn.active .nav-pill { background: rgba(255, 255, 255, 0.14); }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen bg-black select-none">
+
+  <!-- TOP STATUS / HEADER BAR -->
+  <header class="safe-top bg-neutral-950 border-b border-neutral-900 px-4 pb-3 flex items-center justify-between shrink-0 z-30">
+    <div class="flex items-center gap-2.5">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <div>
+        <h1 id="headerTitle" class="text-sm font-bold tracking-tight text-white leading-none">CMS Website</h1>
+        <p id="headerSub" class="text-[10px] text-neutral-500 mt-0.5 font-mono">nadicorner.com/admin</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="reloadActiveTab()" aria-label="Refresh" class="w-8 h-8 rounded-full bg-neutral-900 active:bg-neutral-800 border border-neutral-800 flex items-center justify-center text-neutral-300">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN VIEWPORT -->
+  <main class="relative flex-1 w-full bg-black overflow-hidden">
+    <iframe id="frame-cms" class="app-frame active" src="https://script.google.com/macros/s/AKfycbz6MSlR_8XbH6VefsRfJxRY_Xu2dUgF6vjDaLKwT4Kv0Y8Bq0hHvi4U4QCHO1MQQe0/exec?page=admin" allow="clipboard-write"></iframe>
+    <iframe id="frame-galeri" class="app-frame" data-src="https://admin.nadicorner.com" allow="clipboard-write"></iframe>
+    <iframe id="frame-invoice" class="app-frame" data-src="https://invoice.nadicorner.com" allow="clipboard-write"></iframe>
+  </main>
+
+  <!-- NATIVE BOTTOM TAB BAR -->
+  <nav class="safe-bottom bg-neutral-950 border-t border-neutral-900 px-2 pt-2 flex items-center justify-around shrink-0 z-30">
+    <button type="button" onclick="switchAppTab('cms')" id="btn-cms" class="nav-btn active flex-1 flex flex-col items-center gap-1 py-1 focus:outline-none">
+      <div class="nav-pill px-4 py-1 rounded-full">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/></svg>
+      </div>
+      <span class="text-[10px] font-semibold tracking-wide">CMS Web</span>
+    </button>
+
+    <button type="button" onclick="switchAppTab('galeri')" id="btn-galeri" class="nav-btn flex-1 flex flex-col items-center gap-1 py-1 focus:outline-none">
+      <div class="nav-pill px-4 py-1 rounded-full">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
+      </div>
+      <span class="text-[10px] font-semibold tracking-wide">Galeri</span>
+    </button>
+
+    <button type="button" onclick="switchAppTab('invoice')" id="btn-invoice" class="nav-btn flex-1 flex flex-col items-center gap-1 py-1 focus:outline-none">
+      <div class="nav-pill px-4 py-1 rounded-full">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+      </div>
+      <span class="text-[10px] font-semibold tracking-wide">Invoice</span>
+    </button>
+  </nav>
+
+  <script>
+    const TAB_META = {
+      cms: { title: "CMS Website", sub: "nadicorner.com/admin" },
+      galeri: { title: "Admin Galeri", sub: "admin.nadicorner.com" },
+      invoice: { title: "Sistem Invoice", sub: "invoice.nadicorner.com" }
+    };
+    let currentTab = "cms";
+
+    function switchAppTab(tabKey) {
+      currentTab = tabKey;
+      Object.keys(TAB_META).forEach(k => {
+        const frame = document.getElementById(`frame-${k}`);
+        const btn = document.getElementById(`btn-${k}`);
+        if (k === tabKey) {
+          if (!frame.src && frame.dataset.src) frame.src = frame.dataset.src;
+          frame.classList.add('active');
+          btn.classList.add('active');
+        } else {
+          frame.classList.remove('active');
+          btn.classList.remove('active');
+        }
+      });
+      document.getElementById('headerTitle').textContent = TAB_META[tabKey].title;
+      document.getElementById('headerSub').textContent = TAB_META[tabKey].sub;
+    }
+
+    function reloadActiveTab() {
+      const frame = document.getElementById(`frame-${currentTab}`);
+      if (frame && frame.src) {
+        const s = frame.src;
+        frame.src = "";
+        setTimeout(() => { frame.src = s; }, 50);
+      }
+    }
+  </script>
+</body>
+</html>
